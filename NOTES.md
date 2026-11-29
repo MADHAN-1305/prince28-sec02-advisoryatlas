@@ -876,8 +876,14 @@ The retry job finished with 1 done, 0 failed and 3 pages processed. The generate
 
 ### Live ingestion
 
-- AdvisoryAtlas on Render: Pending live verification.
-- Request without admin token: Pending live verification.
+- AdvisoryAtlas on Render: 5 documents queued.
+- Done 0, skipped 3, failed 2.
+- Both failures were caused by robots.txt download restrictions.
+- Each failed document was attempted twice.
+- Job finished in 35 seconds.
+- HTTP 202 confirmed background job acceptance.
+- A request without the admin token gets HTTP 401 Unauthorized.
+- The live worker respects robots.txt restrictions.
 
 ### Week 2 against Monday's estimate
 
