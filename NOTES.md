@@ -1,12 +1,7 @@
-# Engineering notes: AdvisoryAtlas
-
-## D03 · PostgreSQL
-
-### Migrations (upgrade, downgrade, upgrade)
-
-```text
+﻿Engineering notes: AdvisoryAtlas
+D03 Â· PostgreSQL
+Migrations (upgrade, downgrade, upgrade)
 Command: uv run --active alembic downgrade -1
-
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running downgrade 30996aea276f -> 6d9bb8be90cd, add gin index on metadata
@@ -27,11 +22,7 @@ Command: uv run --active alembic history
 
 6d9bb8be90cd -> 30996aea276f (head), add gin index on metadata
 <base> -> 6d9bb8be90cd, create documents and pages
-```
-
-### The loader is idempotent
-
-```text
+The loader is idempotent
 Run 1:
 records=20 inserted=20 updated=0 unchanged=0
 
@@ -40,11 +31,7 @@ records=20 inserted=0 updated=0 unchanged=20
 
 Run 3 (after editing one record):
 records=20 inserted=0 updated=1 unchanged=19
-```
-
-### EXPLAIN for ?note_id=CIVN-2023-0280
-
-```text
+EXPLAIN for ?note_id=CIVN-2023-0280
 -- 1) What the planner chooses on its own:
 Seq Scan on documents  (cost=0.00..11.00 rows=1 width=36) (actual time=0.783..1.437 rows=1.00 loops=1)
   Filter: (metadata @> '{"note_id": "CIVN-2023-0280"}'::jsonb)
@@ -68,54 +55,60 @@ Planning:
   Buffers: shared hit=1
 Planning Time: 0.095 ms
 Execution Time: 1.953 ms
-```
-
-**Why did the planner choose a Seq Scan on my table?**
+Why did the planner choose a Seq Scan on my table?
 
 The table has only 20 records, so PostgreSQL considers checking all records cheaper than using an index. A sequential scan is reasonable for such a small table.
 
-**When would it switch to the GIN index?**
+When would it switch to the GIN index?
 
 When the table becomes larger and PostgreSQL estimates that using the index is cheaper than scanning every record.
-## D04 · Docker and Testing
-### Docker image
+D04 Â· Docker and Testing
+Docker image
 First Docker build:
+
 Time: 9.4 seconds
+
 Result: SUCCESS (20/20 steps finished)
 
 Image: advisoryatlas:dev
-Image ID: 5fa55c4c8840
-Disk usage: 300 MB
-Content size: 70 MB
-Second Docker build:
-Time: 12.9 seconds
-Result: SUCCESS (20/20 steps finished)
-### Docker Compose status
 
+Image ID: 5fa55c4c8840
+
+Disk usage: 300 MB
+
+Content size: 70 MB
+
+Second Docker build:
+
+Time: 12.9 seconds
+
+Result: SUCCESS (20/20 steps finished)
+Docker Compose status
 Command: docker compose ps
 
 API: Up (healthy)
+
 PostgreSQL: Up (healthy)
+
 Redis: Up (healthy)
 
 All 3 containers are running successfully.
-### Docker migration logs
-
+Docker migration logs
 Command: docker compose logs migrate
 
 Migrations completed:
 - Created documents and pages.
 - Added GIN index on metadata.
-
 First loader run:
+
 records=20 inserted=20 updated=0 unchanged=0
 
 Second loader run:
+
 records=20 inserted=0 updated=0 unchanged=20
 
 Result: Migrations and loader completed successfully.
-### Database stop and recovery
-
+Database stop and recovery
 Command: docker compose stop db
 
 Result: PostgreSQL stopped successfully.
@@ -127,91 +120,102 @@ Result: PostgreSQL started successfully.
 Verification: docker compose ps
 
 PostgreSQL: Up (healthy)
+
 API: Up (healthy)
+
 Redis: Up (healthy)
 
 Result: Database recovered successfully without recreating the container.
-### Unit test results
-
+Unit test results
 Command: uv run poe test
 
 Test folder: tests/unit
+
 Result: 16 passed, 0 failed
+
 Execution time: 0.41 seconds
 
 Status: All unit tests passed.
-### Integration test results
-
+Integration test results
 Command: uv run poe test-integration
 
 Test folder: tests/integration
+
 Result: 7 passed, 0 failed
+
 Execution time: 4.22 seconds
 
 Status: All integration tests passed.
-### Unit test coverage
-
+Unit test coverage
 Command: uv run poe cov
 
 Total coverage: 83%
+
 Statements: 254
+
 Missing statements: 36
 
 Tests: 16 passed, 7 skipped
+
 Execution time: 3.78 seconds
 
 Coverage report: 10 files skipped due to complete coverage.
-### Integration test coverage
-
+Integration test coverage
 Command: uv run pytest tests/integration --cov=advisoryatlas --cov-report=term-missing
 
 TEST_DATABASE_URL: Set to local app_test database.
 
 Total coverage: 85%
+
 Statements: 254
+
 Missing statements: 29
 
 Tests: 7 passed, 0 failed
+
 Execution time: 5.33 seconds
 
 Coverage report: 8 files skipped due to complete coverage.
-### Explanation of uncovered lines
-
+Explanation of uncovered lines
 The integration-only coverage is 85%.
+
 The combined unit and integration coverage is 96%.
 
 The combined report shows 9 uncovered statements.
-These represent code paths not executed by the combined test suite.
-### Non-root Docker verification
 
+These represent code paths not executed by the combined test suite.
+Non-root Docker verification
 Command: docker run --rm advisoryatlas:dev id
 
 Output:
+
 uid=999(app) gid=999(app) groups=999(app)
 
 Result: Container runs as the non-root app user, not root.
-
-### Docker build cache
-
+Docker build cache
 Docker reused these layers (marked CACHED in build output):
 - Copying uv binaries.
 - Setting the working directory.
 - Creating the non-root app user.
-### API health and readiness verification
-
+API health and readiness verification
 With PostgreSQL running:
 
 Command: Invoke-RestMethod http://localhost:8000/health
 
 Output:
+
 status: ok
+
 app: advisoryatlas
+
 env: local
 
 Command: Invoke-RestMethod http://localhost:8000/ready
 
 Output:
+
 status: ready
+
 database: True
 
 With PostgreSQL stopped:
@@ -223,12 +227,15 @@ Result: PostgreSQL stopped successfully.
 Command: Invoke-RestMethod http://localhost:8000/health
 
 Output:
+
 status: ok
 
 Command: Invoke-RestMethod http://localhost:8000/ready
 
 Output:
+
 status: not_ready
+
 database: False
 
 With PostgreSQL restarted:
@@ -240,66 +247,71 @@ Result: PostgreSQL started successfully.
 Command: Invoke-RestMethod http://localhost:8000/ready
 
 Output:
+
 status: ready
+
 database: True
 
 Result:
+
 The API remains healthy when the database stops, readiness detects database failure, and readiness returns to ready after database recovery.
-
-### Combined test coverage
-
+Combined test coverage
 Command:
-$env:TEST_DATABASE_URL = "postgresql://app:YOUR_PASSWORD@localhost:5433/app_test" # pragma: allowlist secret
+
+Env: Test Database URL = "postgresql://app:YOUR_PASSWORD@localhost:5433/app_test" # pragma: allowlist secret
+
 uv run --active pytest tests/unit tests/integration --cov=advisoryatlas --cov-report=term-missing
 
 Results:
+
 Total coverage: 96%
+
 Statements: 254
+
 Missing statements: 9
+
 Tests: 23 passed
+
 Execution time: 7.30 seconds
 
 Result: Combined coverage exceeded the expected approximately 92%.
-
-### Examples of uncovered code and their impact
-
+Examples of uncovered code and their impact
 1. API database dependency (deps.py, lines 37-38):
 The exception handler returns False when a database connection fails or times out. This prevents a database failure from crashing the health-check process. Its behaviour was verified by stopping PostgreSQL and checking /ready.
-
 2. API middleware (middleware.py, lines 22-24):
 The exception handler logs unexpected errors and returns a clean HTTP 500 response with a request ID. This helps protect internal error details and supports troubleshooting.
 
 These uncovered paths are defensive error-handling code. Their absence from automated coverage does not necessarily indicate a defect.
-
-## D05 · Production Deployment, Monitoring and Rollback
-
-### GitHub Actions CI
-
+D05 Â· Production Deployment, Monitoring and Rollback
+GitHub Actions CI
 Repository:
+
 https://github.com/MADHAN-1305/prince28-sec02-advisoryatlas
 
-Workflow: `.github/workflows/ci.yml`
+Workflow: .github/workflows/ci.yml
 
 Verification:
 - Lint and test: PASSED
 - Build image: PASSED
 - Unit tests: 25 passed
 - Code coverage: 92%
-
-### Production deployment
-
+Production deployment
 Platform: Render
 
 Production URL:
+
 https://advisoryatlas.onrender.com
 
 API documentation:
+
 https://advisoryatlas.onrender.com/docs
 
 Health endpoint:
+
 https://advisoryatlas.onrender.com/health
 
 Readiness endpoint:
+
 https://advisoryatlas.onrender.com/ready
 
 Deployment verification:
@@ -309,144 +321,117 @@ Deployment verification:
 - Database readiness check: True.
 - Documents API returned HTTP 200.
 - Production smoke test: PASSED.
-
 Final deployed commit:
-`ae29a4db5f3b36ee4158d47467144072e044442a`
 
-### Uptime monitoring
-
+ae29a4db5f3b36ee4158d47467144072e044442a
+Uptime monitoring
 Service: UptimeRobot
 
 Monitor:
 - Type: HTTP(S)
-- URL: `https://advisoryatlas.onrender.com/health`
+- URL: https://advisoryatlas.onrender.com/health
 - Interval: 5 minutes
 - Request method: HEAD
 - Monitor status: UP
-
 A public status page was created and linked through a README badge.
 
 Public status page:
+
 https://stats.uptimerobot.com/kZCO9kIPKH
-
-### Health endpoint verification
-
+Health endpoint verification
 Production GET request:
-`Invoke-RestMethod https://advisoryatlas.onrender.com/health`
+
+Invoke-RestMethod https://advisoryatlas.onrender.com/health
 
 Result:
 - Status: ok
 - App: advisoryatlas
 - Environment: production
-- Version: `ae29a4db5f3b36ee4158d47467144072e044442a`
-
+- Version: ae29a4db5f3b36ee4158d47467144072e044442a
 GET and HEAD requests both returned HTTP 200.
-
-### Rollback and restoration drill
-
+Rollback and restoration drill
 Procedure:
 1. Manually deployed the previous production image using the CD workflow.
 2. Verified the previous version through the production smoke test.
 3. Triggered another manual CD deployment using the latest main commit.
 4. Verified that the latest version was restored.
-
 Rollback version:
-`a36fc5771ac6a20d1c90aba521c9e0b4fbad2747`
+
+a36fc5771ac6a20d1c90aba521c9e0b4fbad2747
 
 Restored version:
-`ae29a4db5f3b36ee4158d47467144072e044442a`
+
+ae29a4db5f3b36ee4158d47467144072e044442a
 
 Final verification:
-- `/health`: HTTP 200
-- `/ready`: HTTP 200
+- /health: HTTP 200
+- /ready: HTTP 200
 - Database: True
-- `/v1/documents?limit=1`: HTTP 200
+- /v1/documents?limit=1: HTTP 200
 - Smoke test: PASSED
-
 Manual PowerShell verification confirmed the restored production version.
 
 Result: Rollback and restoration drill completed successfully.
-## D06 · Collecting the corpus
+D06 Â· Collecting the corpus
+- Start target: 300 CERT-In vulnerability notes (last 12 months).
+- Collected today: 323 files, 425 pages, 24.8 MB (from DATASET.md).
+- Source registry: 323 URLs (322 vulnerability notes and 1 advisory).
+- Doors used: URL list (Door 1).
+- Current status: 322 vulnerability note URLs registered. All 323 files downloaded and measured; document validation and reuse permission remain pending.
+Licence check
+Source	Licence or terms, in my words	May I show full text in answers?
+CERT-In	Public government cybersecurity notices. Reproduction requires permission and proper attribution to CERT-In.	No, not without permission. Use original summaries, advisory IDs and source links instead.
 
-- **Start target:** 300 CERT-In vulnerability notes (last 12 months).
-- **Collected today:** 323 files, 425 pages, 24.8 MB (from DATASET.md).
-- **Source registry:** 323 URLs (322 vulnerability notes and 1 advisory).
-- **Doors used:** URL list (Door 1).
-- **Current status:** 322 vulnerability note URLs registered. All 323 files downloaded and measured; document validation and reuse permission remain pending.
 
-### Licence check
-
-| Source | Licence or terms, in my words | May I show full text in answers? |
-|---|---|---|
-| CERT-In | Public government cybersecurity notices. Reproduction requires permission and proper attribution to CERT-In. | No, not without permission. Use original summaries, advisory IDs and source links instead. |
-
-### robots.txt
-
-- **Site:** https://www.cert-in.org.in/
-- **robots.txt:** Its contents could not be reliably confirmed. The downloader checked the endpoint, but automated collection permission remains unverified.
-- **Blocked requests:** The expanded download reported 0 blocked and 0 failed requests out of 323 sources. No restrictions were bypassed.
-- **Politeness:** Used a 3-second delay in the interruption and resume test. The expanded download used --delay 2 --max-concurrency 1.
-
-### Kill and resume
-
-- **Run 1:** I pressed Ctrl+C after 7 files.
-- **Run 2:** downloaded=3, skipped=7.
-- **Run 3:** downloaded=0, skipped=10.
-- **Incomplete files:** No `.part` files remained.
-- **Manifest:** 10 entries were recorded during the original resume test.
-
-The downloader successfully resumed without fetching completed files again. Temporary `.part` files and the manifest help prevent incomplete downloads from being treated as completed documents.
-
-### Capacity (from docs/CAPACITY.md)
-
-- **Tokens per page, reported:** 750.
-- **Full corpus target:** 1,500+ notes and advisories (3+ years).
-- **Estimated tokens:** 1.48 million.
-- **Estimated chunks:** 4,254.
-- **One-time embedding cost:** Approximately ₹24.
-- **Estimated vector storage:** 13 MB.
-- **Estimated PostgreSQL text storage:** 7 MB.
-- **Estimated raw storage:** 115 MB.
-
-### The number that surprised me most
-
-The estimated embedding cost for 1,500 documents is only ₹24, making initial processing affordable.
+robots.txt
+- Site: https://www.cert-in.org.in/
+- robots.txt: Its contents could not be reliably confirmed. The downloader checked the endpoint, but automated collection permission remains unverified.
+- Blocked requests: The expanded download reported 0 blocked and 0 failed requests out of 323 sources. No restrictions were bypassed.
+- Politeness: Used a 3-second delay in the interruption and resume test. The expanded download used --delay 2 --max-concurrency 1.
+Kill and resume
+- Run 1: I pressed Ctrl+C after 7 files.
+- Run 2: downloaded=3, skipped=7.
+- Run 3: downloaded=0, skipped=10.
+- Incomplete files: No .part files remained.
+- Manifest: 10 entries were recorded during the original resume test.
+The downloader successfully resumed without fetching completed files again. Temporary .part files and the manifest help prevent incomplete downloads from being treated as completed documents.
+Capacity (from docs/CAPACITY.md)
+- Tokens per page, reported: 750.
+- Full corpus target: 1,500+ notes and advisories (3+ years).
+- Estimated tokens: 1.48 million.
+- Estimated chunks: 4,254.
+- One-time embedding cost: Approximately â‚¹24.
+- Estimated vector storage: 13 MB.
+- Estimated PostgreSQL text storage: 7 MB.
+- Estimated raw storage: 115 MB.
+The number that surprised me most
+The estimated embedding cost for 1,500 documents is only â‚¹24, making initial processing affordable.
 
 However, this estimate is based on just 10 files, so a larger representative sample is needed for more reliable capacity planning.
-
-### One thing that went wrong today, and how I fixed it
-
-Git initially refused a commit because `.pre-commit-config.yaml` had unstaged modifications.
+One thing that went wrong today, and how I fixed it
+Git initially refused a commit because .pre-commit-config.yaml had unstaged modifications.
 
 I fixed the issue by staging the configuration file and retrying the commit. All pre-commit checks subsequently passed.
-
-### Known limitations
-
+Known limitations
 - Only 10 documents were measured against the 300-note start target.
 - The source registry contains 57 URLs, but these are not equivalent to 57 downloaded documents.
 - Automated collection and storage permissions for CERT-In remain unconfirmed.
 - Further verified documents and authorization are needed before expanding collection.
-### Day 7 - Parsing quality observations
-
+Day 7 - Parsing quality observations
 - Successfully parsed all 10 available HTML advisory files.
 - Extracted 21 pages in 11.8 seconds.
 - No parsing failures were reported.
 - Verified stored documents and pages using Neon SQL Editor.
-
-#### Identified parsing issues
-
+Identified parsing issues
 - Document titles are generic, such as "Vulnerability".
 - Section headings are empty in the inspected pages.
 - Extracted text contains navigation links and website footers.
-
-#### Future improvements
-
+Future improvements
 - Extract the actual advisory title.
 - Improve section heading detection.
 - Remove website navigation and footer content.
 - Expand the corpus to at least 20 files for further validation.
-### Day 7 - Full corpus parsing and failure analysis
-
+Day 7 - Full corpus parsing and failure analysis
 - Successfully parsed 10 out of 10 available files.
 - Total extracted pages: 21.
 - Full corpus parsing command executed twice.
@@ -454,26 +439,24 @@ I fixed the issue by staging the configuration file and retrying the commit. All
 - Verified the parse_failures table using Neon SQL Editor.
 - No failed files required repair or retry.
 - Manual content comparison is required to assess parsing quality.
-
-## D07 · Parser comparison
-
+D07 Â· Parser comparison
 <!-- parsers:start -->
-| File | Parsers (A / B) | Pages | A found | B found | Time (A / B) | Better, why |
-|---|---|---|---|---|---|---|
-| s2cmainservlet-2ec087d1.html | trafilatura / strip tags | 1 | 2,251 chars, 0 headings, 0 tables | 5,927 chars, 0 headings, 0 tables | 0.88 s / 0.00 s | Trafilatura preferred: preserves affected versions and removes navigation clutter. |
-| s2cmainservlet-2ac4b1a3.html | trafilatura / strip tags | 2 | 3,125 chars, 0 headings, 0 tables | 4,859 chars, 0 headings, 0 tables | 0.11 s / 0.00 s | A preferred provisionally: more compact extraction |
-| s2cmainservlet-d862f0df.html | trafilatura / strip tags | 3 | 3,683 chars, 0 headings, 0 tables | 5,828 chars, 0 headings, 0 tables | 0.11 s / 0.00 s | A preferred provisionally: reduced text volume |
-| s2cmainservlet-1c3ef068.html | trafilatura / strip tags | 3 | 4,548 chars, 0 headings, 0 tables | 6,022 chars, 0 headings, 0 tables | 0.09 s / 0.00 s | Trafilatura is cleaner but misses the separate affected software list. |
-| s2cmainservlet-142979be.html | trafilatura / strip tags | 3 | 3,299 chars, 0 headings, 0 tables | 5,541 chars, 0 headings, 0 tables | 0.08 s / 0.00 s | A preferred provisionally: significant text reduction |
-| s2cmainservlet-09e93a67.html | trafilatura / strip tags | 1 | 2,375 chars, 0 headings, 0 tables | 4,223 chars, 0 headings, 0 tables | 0.09 s / 0.00 s | A preferred provisionally: concise extraction |
-| s2cmainservlet-4189bf22.html | trafilatura / strip tags | 3 | 4,682 chars, 0 headings, 0 tables | 6,036 chars, 0 headings, 0 tables | 0.15 s / 0.00 s | Trafilatura is cleaner but misses the separate affected system list. |
-| s2cmainservlet-37491826.html | trafilatura / strip tags | 1 | 2,522 chars, 0 headings, 0 tables | 4,024 chars, 0 headings, 0 tables | 0.11 s / 0.00 s | A preferred provisionally: shorter extraction |
-| s2cmainservlet-d3612498.html | trafilatura / strip tags | 3 | 3,311 chars, 0 headings, 0 tables | 4,994 chars, 0 headings, 0 tables | 0.09 s / 0.00 s | A preferred provisionally: reduced text volume |
-| s2cmainservlet-3e2e5828.html | trafilatura / strip tags | 1 | 2,907 chars, 0 headings, 0 tables | 4,610 chars, 0 headings, 0 tables | 0.09 s / 0.00 s | A preferred provisionally: compact extraction |
+File	Parsers (A / B)	Pages	A found	B found	Time (A / B)	Better, why
+s2cmainservlet-2ec087d1.html	trafilatura / strip tags	1	2,251 chars, 0 headings, 0 tables	5,927 chars, 0 headings, 0 tables	0.88 s / 0.00 s	Trafilatura preferred: preserves affected versions and removes navigation clutter.
+s2cmainservlet-2ac4b1a3.html	trafilatura / strip tags	2	3,125 chars, 0 headings, 0 tables	4,859 chars, 0 headings, 0 tables	0.11 s / 0.00 s	A preferred provisionally: more compact extraction
+s2cmainservlet-d862f0df.html	trafilatura / strip tags	3	3,683 chars, 0 headings, 0 tables	5,828 chars, 0 headings, 0 tables	0.11 s / 0.00 s	A preferred provisionally: reduced text volume
+s2cmainservlet-1c3ef068.html	trafilatura / strip tags	3	4,548 chars, 0 headings, 0 tables	6,022 chars, 0 headings, 0 tables	0.09 s / 0.00 s	Trafilatura is cleaner but misses the separate affected software list.
+s2cmainservlet-142979be.html	trafilatura / strip tags	3	3,299 chars, 0 headings, 0 tables	5,541 chars, 0 headings, 0 tables	0.08 s / 0.00 s	A preferred provisionally: significant text reduction
+s2cmainservlet-09e93a67.html	trafilatura / strip tags	1	2,375 chars, 0 headings, 0 tables	4,223 chars, 0 headings, 0 tables	0.09 s / 0.00 s	A preferred provisionally: concise extraction
+s2cmainservlet-4189bf22.html	trafilatura / strip tags	3	4,682 chars, 0 headings, 0 tables	6,036 chars, 0 headings, 0 tables	0.15 s / 0.00 s	Trafilatura is cleaner but misses the separate affected system list.
+s2cmainservlet-37491826.html	trafilatura / strip tags	1	2,522 chars, 0 headings, 0 tables	4,024 chars, 0 headings, 0 tables	0.11 s / 0.00 s	A preferred provisionally: shorter extraction
+s2cmainservlet-d3612498.html	trafilatura / strip tags	3	3,311 chars, 0 headings, 0 tables	4,994 chars, 0 headings, 0 tables	0.09 s / 0.00 s	A preferred provisionally: reduced text volume
+s2cmainservlet-3e2e5828.html	trafilatura / strip tags	1	2,907 chars, 0 headings, 0 tables	4,610 chars, 0 headings, 0 tables	0.09 s / 0.00 s	A preferred provisionally: compact extraction
+
+
 <!-- parsers:end -->
 
 ### Comparison findings
-
 - Compared all 10 available HTML documents.
 - Trafilatura extracted fewer characters in all 10 files.
 - Plain tag-stripping was faster.
@@ -483,10 +466,7 @@ I fixed the issue by staging the configuration file and retrying the commit. All
   advisory information has not been lost.
 - PDF comparison was not possible because the current corpus
   contains no PDF documents.
-
-
-### Manual parser comparison findings
-
+Manual parser comparison findings
 - Compared all 10 available HTML files.
 - Manually inspected 3 original HTML documents against
   their corresponding extracted pages in Neon.
@@ -501,22 +481,15 @@ I fixed the issue by staging the configuration file and retrying the commit. All
   software extraction requires improvement.
 - The remaining seven verdicts are based on automated
   measurements rather than manual content verification.
-
-
-  ### D07 · Parsing my corpus
-
+D07 Â· Parsing my corpus
 - Files in the manifest: 10
 - Parsed: 10
 - Failed: 0
 - Pages in Postgres: 17
 - Parsing coverage: 100%
-
-### Failures by reason
-
+Failures by reason
 0 failures out of 10 files.
-
-### What I saw when I read my parsed pages
-
+What I saw when I read my parsed pages
 - Correct heading path: Multiple Vulnerabilities in
   Microsoft Products, page 2, References.
 - Initial issue: CERT-In headings were not extracted
@@ -524,22 +497,16 @@ I fixed the issue by staging the configuration file and retrying the commit. All
 - Fix: Improved HTML extraction and added support
   for both CIVN and CIAD formats.
 - Existing pages refreshed while preserving document IDs.
-
-### Known gaps
-
+Known gaps
 - Only 10 files were collected instead of the target 20.
 - The available corpus contains HTML files, not PDFs.
 - Real PDF parser performance was not evaluated.
-
-### Verification
-
+Verification
 - Unit tests: 55 passed.
 - Integration tests: 11 passed.
 - Ruff lint and formatting: passed.
 - Page numbers and heading paths verified in Neon.
-
-### D08 - English vs Tamil token experiment
-
+D08 - English vs Tamil token experiment
 - Model: Groq openai/gpt-oss-20b
 - Baseline input tokens: 226
 - English input tokens: 234
@@ -547,22 +514,23 @@ I fixed the issue by staging the configuration file and retrying the commit. All
 - English additional tokens: 8
 - Tamil additional tokens: 22
 - Tamil-to-English ratio: 2.75x
-
 Observation:
-For these messages, Tamil required more tokens than English.
-Both refund questions were correctly declined as off-topic.
-Gemini experienced errors, including HTTP 503.
-Groq fallback successfully handled all three requests.
-### Document-based accuracy testing
 
+For these messages, Tamil required more tokens than English.
+
+Both refund questions were correctly declined as off-topic.
+
+Gemini experienced errors, including HTTP 503.
+
+Groq fallback successfully handled all three requests.
+Document-based accuracy testing
 - FortiOS affected versions: "I'm not sure."
 - CERT-In advisory ID and fix: "I am not sure."
 - No invented details observed.
 - Both requests used Groq fallback.
 - Limitation: Unable to answer document-specific questions.
 - Week 3 retrieval is needed to address this limitation.
-### D08 - Usage and cost verification
-
+D08 - Usage and cost verification
 - Date: 2026-11-25
 - Total LLM calls: 26
 - Errors: 11
@@ -577,38 +545,44 @@ Groq fallback successfully handled all three requests.
 - Gemini recovery blocked by ReadTimeout.
 - Groq fallback remains operational.
 - No invented details observed in hallucination tests.
-### D08 - Additional accuracy testing
-
+D08 - Additional accuracy testing
 Question 1:
+
 Are all FortiOS 7.x versions affected by every
+
 FortiOS vulnerability reported in 2025?
 
 Observation:
+
 The model correctly answered No, but provided
+
 unverified firmware version examples and an
+
 overly confident statement about unlisted versions.
 
 Question 2:
+
 Does installing the latest FortiOS firmware
+
 guarantee protection against all known vulnerabilities?
 
 Observation:
+
 The model correctly answered No.
 
 Conclusion:
+
 Unsupported details and overconfidence demonstrate
+
 the need for document-grounded retrieval in Week 3.
-
-### Gemini recovery investigation
-
+Gemini recovery investigation
 - Original model configuration restored.
 - Direct LLM ping returned HTTP 503.
 - Provider explicitly reported high demand.
 - Groq responded successfully in 384 ms.
 - Automatic fallback remains operational.
 - Gemini recovery is blocked by provider availability.
-### D08 - Gemini recovery completed
-
+D08 - Gemini recovery completed
 - Primary model changed to gemini-3.6-flash via .env.
 - Server restarted to load updated configuration.
 - Direct Gemini ping: PASS.
@@ -620,8 +594,7 @@ the need for document-grounded retrieval in Week 3.
 - Output tokens: 91.
 - Reported cost: Rs 0.000000 (pricing needs verification).
 - Gemini recovery: PASS.
-### D08 · LLM gateway
-
+D08 Â· LLM gateway
 - Original primary: gemini-3.8-flash
 - Current primary: gemini-3.6-flash
 - Fallback: openai/gpt-oss-20b (Groq)
@@ -633,21 +606,17 @@ the need for document-grounded retrieval in Week 3.
   - Cost: Rs 0.050160
 - Live URL latency: Pending deployment.
 - Day 1 target: under 1.5 s.
+Tokens: English against Tamil
+Message	Tokens in
+Hi (baseline)	226
+English sentence	234
+Tamil sentence	248
 
-### Tokens: English against Tamil
-
-| Message | Tokens in |
-|---|---:|
-| Hi (baseline) | 226 |
-| English sentence | 234 |
-| Tamil sentence | 248 |
 
 - English additional tokens: 8
 - Tamil additional tokens: 22
 - Tamil-to-English ratio: 2.75x
-
-### What the model does without my documents
-
+What the model does without my documents
 - Hospital firewall question: "I'm not sure."
 - Cricket question: Declined in one sentence.
 - FortiOS questions: Admitted uncertainty.
@@ -655,9 +624,7 @@ the need for document-grounded retrieval in Week 3.
   firmware version examples and overconfidence.
 - No confirmed fabricated advisory ID was observed.
 - Document-grounded retrieval is needed in Week 3.
-
-### Fallback and circuit breaker
-
+Fallback and circuit breaker
 - Primary intentionally broken: gemini-no-such-model
 - Fallback provider: Groq
 - Fallback: YES
@@ -668,9 +635,7 @@ the need for document-grounded retrieval in Week 3.
 - Gemini recovery successful using gemini-3.6-flash.
 - Recovery latency: 17.75 s
 - Recovery fallback: No.
-
-### The bill
-
+The bill
 Initial usage verification:
 - Calls: 26
 - Errors: 11
@@ -681,17 +646,17 @@ Initial usage verification:
 - Average per answered question: Pending final measurement.
 - Target: under Rs 0.50.
 - Gemini 3.6 pricing requires verification.
-
-### One thing that went wrong today, and how I fixed it
-
+One thing that went wrong today, and how I fixed it
 Gemini returned HTTP 503 and ReadTimeout errors.
+
 Groq fallback kept the application operational.
+
 Switched to gemini-3.6-flash using .env and
+
 restarted the server. Gemini recovered successfully
+
 without fallback.
-
-### Deployment preparation
-
+Deployment preparation
 - Dockerfile updated to include prompts.
 - API keys configured in Render.
 - Primary model override configured in Render.
@@ -699,9 +664,7 @@ without fallback.
 - Ruff lint: PASS.
 - Formatting: 58 files passed.
 - Live verification: Pending deployment.
-
-### D08 - Final production verification
-
+D08 - Final production verification
 - Date: 2026-11-26
 - Pull request #16: merged.
 - Production commit: d724b12
@@ -711,9 +674,7 @@ without fallback.
 - Dockerfile prompt COPY: verified.
 - Live streaming chat: PASS.
 - Live usage endpoint: PASS.
-
-### Live response measurements
-
+Live response measurements
 First request:
 - First words: 31.06 s
 - Total time: 31.12 s
@@ -722,7 +683,6 @@ First request:
 - Cost: Rs 0.004396
 - Provider: Groq
 - Fallback: YES
-
 Second awake request:
 - First words: 10.28 s
 - Total time: 10.28 s
@@ -731,15 +691,12 @@ Second awake request:
 - Cost: Rs 0.007218
 - Provider: Groq
 - Fallback: YES
-
 - Latency target under 1.5 s: NOT MET.
 - Model response: "I am not sure."
 - Document retrieval is not connected yet.
 - Gemini primary did not answer these requests.
 - Groq fallback kept the application operational.
-
-### Final usage and cost
-
+Final usage and cost
 Date: 2026-11-26
 - Provider calls: 4
 - Errors: 2
@@ -750,41 +707,33 @@ Date: 2026-11-26
 - Successfully answered questions: 2
 - Average estimated cost per answer: Rs 0.0058
 - Cost target under Rs 0.50: MET.
-
 Cumulative usage:
 - Provider calls: 41
 - Estimated cost: Rs 0.1914
-
-### Unit test issue and resolution
-
+Unit test issue and resolution
 - Four unit tests initially failed with HTTP 503 and 500.
 - Root cause: duplicate tests/unit/conftest.py
   overriding the updated shared fixtures.
 - Removed the obsolete duplicate fixture file.
 - All 81 local unit tests passed.
 - Ruff lint and formatting passed.
-
-### Final limitations
-
+Final limitations
 - Production Gemini reliability needs investigation.
 - First-word latency target was not achieved.
 - Gemini 3.6 pricing requires verification.
 - Document-grounded retrieval is planned for Week 3.
-
-## D09 · Prompt versions compared
-
+D09 Â· Prompt versions compared
 <!-- prompts:start -->
+Prompt version	Correct	Accuracy	Invalid replies	Avg tokens in
+classify_v1	11/20	55%	0	107
+classify_v2	20/20	100%	0	275
+classify_v3	20/20	100%	0	402
+classify_v4	20/20	100%	0	403
 
-| Prompt version | Correct | Accuracy | Invalid replies | Avg tokens in |
-|---|---|---|---|---|
-| classify_v1 | 11/20 | 55% | 0 | 107 |
-| classify_v2 | 20/20 | 100% | 0 | 275 |
-| classify_v3 | 20/20 | 100% | 0 | 402 |
-| classify_v4 | 20/20 | 100% | 0 | 403 |
 
 <!-- prompts:end -->
-### Day 9 — Prompt evaluation observations
 
+### Day 9 â€” Prompt evaluation observations
 - V1 achieved 55% accuracy and misclassified nine questions.
 - V1 failed the prompt injection test on line 19.
 - V2 and V3 achieved 100% accuracy.
@@ -795,22 +744,18 @@ Cumulative usage:
 - No questions were misclassified by V2, V3 or V4.
 - Limitation: 100% accuracy on 20 questions does not guarantee
   perfect performance on unseen questions.
-  ### Manual metadata accuracy review
-
+Manual metadata accuracy review
 - Document 1: CIVN-2026-0207
   - Note ID, document kind and severity were correct.
   - Publication year was incorrectly extracted as null.
   - Expected year: 2026.
-
 - Document 2: CIVN-2026-0557
   - Note ID, year, document kind and severity were correct.
   - Authentication and information disclosure topics matched
     the original document.
-
 - Lesson: Pydantic validates the structure of an LLM response,
   but cannot guarantee factual correctness.
-  ### Custom metadata review
-
+Custom metadata review
 - Vendor, affected_products and cve_ids are stored as
   short structured lists.
 - Document 24 contains four extracted CVE identifiers.
@@ -818,14 +763,12 @@ Cumulative usage:
 - Product names match the original document previews.
 - Full source verification of CVE identifiers remains pending.
 - Retained extract_v1 and documented the missing-year issue.
-### D09 - Whole corpus metadata extraction
-
+D09 - Whole corpus metadata extraction
 - Total parsed documents: 10.
 - Successful metadata extractions: 10.
 - Stored extraction failures: 0.
 - Corpus extraction coverage: 100%.
 - Extraction prompt: extract_v1.
-
 Remaining five documents:
 - Successful: 5.
 - Automatically repaired: 3.
@@ -834,9 +777,7 @@ Remaining five documents:
 - Output tokens: 8595.
 - Estimated cost: Rs 0.3512.
 - Duration: 129 seconds.
-
-### Metadata API filtering
-
+Metadata API filtering
 - doc_kind=notice: 10 matching documents.
 - language=en: 10 matching documents.
 - note_id=CIVN-2026-0207: 1 matching document.
@@ -844,14 +785,11 @@ Remaining five documents:
 - All three API requests returned HTTP 200.
 - Custom list-based metadata filtering worked.
 - No new API endpoint was required.
-
 Known limitations:
 - Some responses required automatic repair of extra fields.
 - Missing publication year in CIVN-2026-0207.
 - Full factual accuracy of all metadata is not yet verified.
-
-### D09 · Prompts and structured output
-
+D09 Â· Prompts and structured output
 - My best router prompt: classify_v2 with 20/20 (100%).
 - V4 change: moved the output rule to the end. Accuracy remained 100%.
 - Best-version mistakes: none on the 20-question test set.
@@ -861,16 +799,12 @@ Known limitations:
 - V2 is more token-efficient than v3 and v4.
 - Cache reuse verified: 20 new calls for v4; no LEAK reported.
 - Accuracy on unseen questions remains unverified.
-
-### My contract (DocMeta)
-
+My contract (DocMeta)
 - Fields retained: note_id, severity, vendor, affected_products, cve_ids.
 - Fields removed: affected_versions, solution, date. Detailed versions and
   fixes belong in document content; year already covers basic date filtering.
 - Tightened severity using Literal with predefined lowercase values.
-
-### Extraction run
-
+Extraction run
 - Prompt: extract_v1.
 - Documents: 10 successful, 0 failed, of 10 parsed.
 - Repaired: at least 7 confirmed across the runs.
@@ -885,12 +819,76 @@ Known limitations:
 - Total project LLM cost: Rs 1.4983.
 - Live usage endpoint: PASS.
 - Metadata filters: notice=10, language=en=10, CIVN-2026-0207=1.
-
-### One thing that went wrong today, and how I fixed it
-
+One thing that went wrong today, and how I fixed it
 - Database connection closed during long LLM retry delays.
 - Separated database reading and saving into short-lived sessions.
 - Extraction resumed successfully without losing completed records.
 - Intermittent usage logging errors remain a known limitation.
 - Unit tests: 96 passed. Ruff lint and formatting passed.
 - Integration test: skipped locally, pending CI.
+### Manual verification of five records
+
+- CIVN-2026-0207: Incorrect publication year (null instead of 2026).
+- CIVN-2026-0557: ID, year, kind and severity correct.
+- CIVN-2026-0424: ID, year, severity and products correct.
+- CIAD-2026-0059: ID, year and severity correct; product list incomplete.
+- CIVN-2026-0564: ID, year, severity and products correct.
+- Full CVE and remediation verification remains pending.
+- Lesson: Schema validation does not guarantee factual completeness.
+### D09 Â· Extended extraction status
+
+- Total corpus: 323 files.
+- Parsed documents: 50.
+- Metadata extraction: 45 successful, 2 failed, 3 pending.
+- Latest batch: 35 successful, including 19 repaired.
+- Latest batch cost: Rs 2.3358.
+- Remaining corpus documents: 278 without successful extraction.
+- Blocker: API quota exhaustion (HTTP 429).
+- Extraction is resumable.
+- Five records manually reviewed.
+- Minimum target of 50 successful extractions is pending.
+### D10 · Queue and worker
+
+- First run: 10 documents queued, finished in 73 s. Done 9, skipped 0, failed 1.
+- Second run: 10 documents queued, finished in 77 s. Done 10, skipped 0, failed 0.
+- Pace: 7.3 s per submitted document in the first batch.
+- INGEST_RPM = 12, INGEST_CONCURRENCY = 2.
+
+### Kill test
+
+- Queued: 20. At the kill: queued 5, running 2, done 3, skipped 10, failed 0.
+- After the new worker: done 10 + skipped 10 + failed 0 = 20.
+- Documents in the original ingestion report: 57.
+- Current documents in the database: 77, distinct IDs: 77.
+- Duplicate document IDs: 0.
+- Interrupted items were recovered after restarting the worker.
+- Exact recovery time was not recorded. Redis locks and retry delays control recovery timing.
+- Nothing was doubled because the worker checks whether a document has already been ingested before processing it again.
+
+### Dead-letter list
+
+| Stage | Items | What I did |
+|---|---:|---|
+| Extract | 1 | Retried the failed document. |
+| Timeout | 1 retry incident | Increased the worker timeout to 180 seconds and restarted the worker. |
+
+The retry job finished with 1 done, 0 failed and 3 pages processed. The generated report still contains one recorded dead-letter entry.
+
+### Live ingestion
+
+- AdvisoryAtlas on Render: Pending live verification.
+- Request without admin token: Pending live verification.
+
+### Week 2 against Monday's estimate
+
+- CAPACITY.md: 425 pages and 318,614 estimated tokens across 323 files.
+- INGEST_REPORT.md: 76 pages and 42,427 estimated tokens across 57 documents.
+- The difference exists because the database currently contains only a portion of the downloaded corpus.
+- Model extraction calls: 235.
+- Estimated model cost at list price: Rs 5.08.
+
+### One thing that went wrong today, and how I fixed it
+
+The test fixtures were accidentally overwritten, causing 27 test errors. I restored the original fixtures and added fake queue and ingestion repository fixtures. After fixing the lint error, all 110 unit tests passed and 83 files were correctly formatted.
+
+A document retry also exceeded the worker timeout. Restarting the worker with a longer timeout allowed the document to finish successfully.

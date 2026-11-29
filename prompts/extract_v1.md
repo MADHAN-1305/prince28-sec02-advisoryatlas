@@ -13,11 +13,12 @@ What each field means:
 - doc_kind: what kind of document this is.
 - year: the year it was published or came into force.
 - language: the main language of the text (en, ta, hi or other).
-- note_id: every "note id" this document is mainly about.
-- severity: every "severity" this document is mainly about.
-- vendor: every "vendor" this document is mainly about.
-- affected_products: every "affected products" this document is mainly about.
-- affected_versions: every "affected versions" this document is mainly about.
-- cve_ids: every "cve ids" this document is mainly about.
-- solution: every "solution" this document is mainly about.
-- date: every "date" this document is mainly about.
+- summary: a concise factual summary of the document.
+- topics: the main topics covered by the document.
+- note_id: CERT-In advisory or vulnerability note identifiers.
+- severity: critical, high, medium, low, informational or unknown.
+- vendor: names of affected software or hardware vendors.
+- affected_products: names of affected products.
+- cve_ids: CVE identifiers explicitly mentioned in the document.
+
+Do not include any fields outside the provided JSON schema.

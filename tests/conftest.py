@@ -1,7 +1,15 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from advisoryatlas.api.deps import check_db, get_gateway, get_repo, get_usage_repo
+from advisoryatlas.api.deps import (
+    check_db,
+    get_gateway,
+    get_ingest_repo,
+    get_manifest,
+    get_queue,
+    get_repo,
+    get_usage_repo,
+)
 from advisoryatlas.api.main import create_app
 from advisoryatlas.config import Settings
 from advisoryatlas.llm.gateway import FakeLLM, LLMGateway
@@ -35,8 +43,12 @@ class FakeRepo:
 
 @pytest.fixture
 def settings():
-    # _env_file=None: ignore your local .env so tests behave the same everywhere
-    return Settings(app_env="ci", database_url="postgresql://localhost:5432/unused", _env_file=None)
+    return Settings(
+        app_env="ci",
+        database_url="postgresql://localhost:5432/unused",
+        admin_token="test-token",
+        _env_file=None,
+    )
 
 
 @pytest.fixture
@@ -65,12 +77,101 @@ def llm():
     return FakeLLM()
 
 
+class FakeQueue:
+    def __init__(self):
+        self.items = []
+
+    async def put(self, item_ids):
+        self.items.extend(item_ids)
+
+
+class FakeIngestRepo:
+    def __init__(self):
+        self.known = {"f-" + "3" * 20, "f-" + "4" * 20}
+        self.jobs = {}
+
+    async def known_ids(self):
+        return self.known
+
+    async def create(self, records):
+        job_id = f"job{len(self.jobs) + 1}"
+        self.jobs[job_id] = records
+        return job_id, list(range(1, len(records) + 1))
+
+    async def failed_records(self):
+        return [
+            {
+                "url": "https://x.test/bad.pdf",
+                "path": "data/raw/x/bad.pdf",
+                "sha256": "4" * 64,
+                "source": "x",
+                "status": "downloaded",
+            }
+        ]
+
+    async def progress(self, job_id):
+        if job_id not in self.jobs:
+            return None
+        return {
+            "job_id": job_id,
+            "status": "queued",
+            "counts": {"queued": len(self.jobs[job_id])},
+        }
+
+    async def dead_letter(self, limit=50):
+        return [
+            {
+                "item": 7,
+                "job_id": "old",
+                "url": "https://x.test/bad.pdf",
+                "path": "data/raw/x/bad.pdf",
+                "attempts": 3,
+                "error": "parse: corrupt",
+            }
+        ][:limit]
+
+
 @pytest.fixture
-def client(settings, db_state, llm):
+def queue():
+    return FakeQueue()
+
+
+@pytest.fixture
+def ingest_repo():
+    return FakeIngestRepo()
+
+
+@pytest.fixture
+def manifest():
+    return [
+        {
+            "url": f"https://x.test/{name}.pdf",
+            "path": f"data/raw/x/{name}.pdf",
+            "sha256": digit * 64,
+            "status": "downloaded",
+            "source": "x",
+        }
+        for name, digit in [
+            ("1", "1"),
+            ("2", "2"),
+            ("known", "3"),
+            ("bad", "4"),
+        ]
+    ]
+
+
+@pytest.fixture
+def client(settings, db_state, llm, queue, ingest_repo, manifest):
     app = create_app(settings)
+
     app.dependency_overrides[get_repo] = lambda: FakeRepo(SAMPLE)
     app.dependency_overrides[check_db] = lambda: db_state["up"]
     app.dependency_overrides[get_gateway] = lambda: LLMGateway([llm])
     app.dependency_overrides[get_usage_repo] = lambda: FakeUsage()
+
+    app.dependency_overrides[get_queue] = lambda: queue
+    app.dependency_overrides[get_ingest_repo] = lambda: ingest_repo
+    app.dependency_overrides[get_manifest] = lambda: manifest
+
     with TestClient(app) as c:
         yield c
