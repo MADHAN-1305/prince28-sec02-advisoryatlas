@@ -898,3 +898,30 @@ The retry job finished with 1 done, 0 failed and 3 pages processed. The generate
 The test fixtures were accidentally overwritten, causing 27 test errors. I restored the original fixtures and added fake queue and ingestion repository fixtures. After fixing the lint error, all 110 unit tests passed and 83 files were correctly formatted.
 
 A document retry also exceeded the worker timeout. Restarting the worker with a longer timeout allowed the document to finish successfully.
+## Week 2 – Answer Key
+
+### Q1. What problem does AdvisoryAtlas solve?
+
+AdvisoryAtlas helps IT administrators identify cybersecurity vulnerabilities affecting their infrastructure and find appropriate security updates without manually reviewing numerous advisories.
+
+- Reference document: Multiple Vulnerabilities in Microsoft Products
+- Advisory ID: CIAD-2026-0059
+- Page: 1
+
+### Q2. What is a CERT-In security advisory?
+
+A CERT-In security advisory provides information about cybersecurity vulnerabilities, affected software, severity ratings and recommended security measures.
+
+- Reference document: Multiple Vulnerabilities in Microsoft Products
+- Advisory ID: CIAD-2026-0059
+- Page: 1
+
+### Q3. How does AdvisoryAtlas identify affected projects?
+
+AdvisoryAtlas collects and processes vulnerability advisories containing affected software information. This information provides the foundation for identifying affected products and versions.
+
+- Reference document: Multiple Vulnerabilities in Fortinet Products
+- Advisory ID: CIVN-2026-0555
+- Page: 1
+
+Note: These references are examples of the stored advisory data. They do not independently establish the application's implementation details. Automated version matching and document-grounded retrieval require further implementation.
