@@ -1,4 +1,4 @@
-﻿Engineering notes: AdvisoryAtlas
+Engineering notes: AdvisoryAtlas
 D03 Â· PostgreSQL
 Migrations (upgrade, downgrade, upgrade)
 Command: uv run --active alembic downgrade -1
@@ -969,3 +969,85 @@ The remaining four original questions were not available in the supplied trainin
 - Record documents: 20
 - Stored pages: 76
 - Unit tests: 110 passed
+
+## D11 · Chunking: two strategies
+
+<!-- chunks:start -->
+| | fixed | structure |
+|---|---|---|
+| Documents | 57 | 57 |
+| Chunks | 144 | 678 |
+| Parents (bigger context) | 0 | 2 |
+| Tokens in all chunks | 47,467 | 41,843 |
+| Smallest | 58 | 6 |
+| 10% are below | 145 | 16 |
+| Median | 394 | 39 |
+| 90% are below | 399 | 135 |
+| Largest | 400 | 444 |
+| Tiny (under 20 tokens) | 0 | 123 |
+| Over the limit | 0 | 1 |
+| Exact duplicates | 2 | 65 |
+| Document with most chunks | Multiple Vulnerabilities in Adobe Produc (4%) | Multiple Vulnerabilities in C-DAC e-Sush (2%) |
+| of kind `text` | 144 | 678 |
+
+Chunk limit: 400 tokens. Histogram (tokens: chunks):
+
+```
+fixed
+       0-49                                0
+      50-99 ##                             8
+    100-199 ####                           13
+    200-299 ######                         19
+    300-399 ############################## 97
+    400-599 ##                             7
+    600-999                                0
+      1000+                                0
+structure
+       0-49 ############################## 395
+      50-99 ##############                 185
+    100-199 #####                          68
+    200-299 #                              19
+    300-399 #                              10
+    400-599                                1
+    600-999                                0
+      1000+                                0
+```
+<!-- chunks:end -->
+
+### D11 · My decision
+
+Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
+
+| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
+|---|---|---|---|---|---|
+| 1 | structure | | | | |
+| 2 | structure | | | | |
+| 3 | structure | | | | |
+| 4 | structure | | | | |
+| 5 | structure | | | | |
+| 6 | fixed | | | | |
+| 7 | fixed | | | | |
+| 8 | fixed | | | | |
+| 9 | fixed | | | | |
+| 10 | fixed | | | | |
+
+- The chunk that holds the answer to my question 1 ("Which CERT-In vulnerability notes from 2025 mention Fortinet FortiOS?"): structure chunk ___ (page ___), fixed chunk ___ . Which one would I rather show the model?
+- I chose the ______ strategy because ___ (one number from the table, one finding from the spot checks).
+- Chunk size: ___ tokens, because ___
+
+### One thing that went wrong today, and how I fixed it
+
+
+### D11 - Chunking strategy decision
+
+Chosen strategy: structure
+
+- Fixed: 144 chunks, median 394 tokens.
+- Structure: 678 chunks, median 39 tokens.
+- Both strategies cover 57 documents.
+- Fixed-size chunks sometimes split sentences, URLs and CVE identifiers.
+- Structure-based chunks preserve meaningful section boundaries.
+- Structure has 123 tiny chunks, 65 exact duplicates and one oversized chunk.
+- Spot checks found relevant Fortinet, Microsoft and Chrome sections.
+
+I chose structure-based chunking because it preserves meaningful sections for vulnerability retrieval. This choice will be validated using retrieval performance in Week 3.
