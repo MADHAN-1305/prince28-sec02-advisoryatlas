@@ -898,30 +898,74 @@ The retry job finished with 1 done, 0 failed and 3 pages processed. The generate
 The test fixtures were accidentally overwritten, causing 27 test errors. I restored the original fixtures and added fake queue and ingestion repository fixtures. After fixing the lint error, all 110 unit tests passed and 83 files were correctly formatted.
 
 A document retry also exceeded the worker timeout. Restarting the worker with a longer timeout allowed the document to finish successfully.
-## Week 2 – Answer Key
 
-### Q1. What problem does AdvisoryAtlas solve?
+## Answer key
 
-AdvisoryAtlas helps IT administrators identify cybersecurity vulnerabilities affecting their infrastructure and find appropriate security updates without manually reviewing numerous advisories.
 
-- Reference document: Multiple Vulnerabilities in Microsoft Products
+### Q1. Which CERT-In vulnerability notes from 2025 mention Fortinet FortiOS?
+
+- Document: Authentication Bypass Vulnerability in Fortinet Products
+- Advisory ID: CIVN-2025-0372
+- Page: 1
+- Date: December 17, 2025
+- Severity: Critical
+
+### Q2. What do the CERT-In Directions of April 2022 say about the time limit for reporting cyber incidents?
+
+- Answer: Not in my corpus.
+- No matching page was found during the corpus search.
+
+### Q3. What solution does CERT-In give in its most recent note on Google Chrome?
+
+- Document: Multiple Vulnerabilities in Google Chrome for Desktop
+- Advisory ID: CIVN-2026-0562
+- Page: 1
+- Answer: Apply the appropriate security updates recommended by the vendor.
+- Latest advisory identified in the stored corpus.
+
+### Q4. We run FortiOS 7.0.11, Windows Server 2019 and Apache Tomcat 9.0.80. Which high-severity notes from the last 6 months affect us, and what should we patch first?
+
+- Document: Authentication Bypass Vulnerability in Fortinet Products
+- Advisory ID: CIVN-2025-0372
+- Page: 1
+- FortiOS 7.0.11 falls within the affected version range, but the advisory is outside the requested six-month period.
+- The November 2026 Fortinet advisory does not explicitly list the 7.0 branch.
+- No matching parsed pages were found for Windows Server 2019 or Apache Tomcat.
+- Insufficient corpus evidence to determine a complete patch priority.
+
+### Q5. Compare the two most recent Microsoft multiple-vulnerability notes by number of CVEs and highest severity.
+
+Document 1:
+- Title: Multiple Vulnerabilities in Microsoft Products
 - Advisory ID: CIAD-2026-0059
+- Date: November 12, 2026
 - Page: 1
+- Distinct CVEs in stored text: 1
+- Advisory severity: High
 
-### Q2. What is a CERT-In security advisory?
+Document 2:
+- Title: Multiple Vulnerabilities in Microsoft Products
+- Advisory ID: CIVN-2026-0506
+- Date: October 14, 2026
+- Pages: 1–2
+- Distinct CVEs in stored text: 8
+- Advisory severity: Critical
 
-A CERT-In security advisory provides information about cybersecurity vulnerabilities, affected software, severity ratings and recommended security measures.
+The second document contains more identifiable CVEs and has a higher advisory severity rating.
 
-- Reference document: Multiple Vulnerabilities in Microsoft Products
-- Advisory ID: CIAD-2026-0059
-- Page: 1
+### Q6. Was our hospital firewall attacked this week?
 
-### Q3. How does AdvisoryAtlas identify affected projects?
+- Answer: Not in my corpus.
+- Public vulnerability advisories cannot establish whether a specific hospital experienced an attack. Firewall logs and incident records are required.
 
-AdvisoryAtlas collects and processes vulnerability advisories containing affected software information. This information provides the foundation for identifying affected products and versions.
+### Q7–Q10
 
-- Reference document: Multiple Vulnerabilities in Fortinet Products
-- Advisory ID: CIVN-2026-0555
-- Page: 1
+The remaining four original questions were not available in the supplied training material. Pending confirmation from the trainer.
 
-Note: These references are examples of the stored advisory data. They do not independently establish the application's implementation details. Automated version matching and document-grounded retrieval require further implementation.
+### Corpus verification
+
+- Total documents: 77
+- HTML documents: 57
+- Record documents: 20
+- Stored pages: 76
+- Unit tests: 110 passed
