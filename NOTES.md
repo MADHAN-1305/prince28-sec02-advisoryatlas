@@ -1,4 +1,4 @@
-Engineering notes: AdvisoryAtlas
+﻿Engineering notes: AdvisoryAtlas
 D03 Â· PostgreSQL
 Migrations (upgrade, downgrade, upgrade)
 Command: uv run --active alembic downgrade -1
@@ -975,10 +975,10 @@ The remaining four original questions were not available in the supplied trainin
 <!-- chunks:start -->
 | | fixed | structure |
 |---|---|---|
-| Documents | 57 | 57 |
-| Chunks | 144 | 678 |
+| Documents | 57 | 58 |
+| Chunks | 144 | 690 |
 | Parents (bigger context) | 0 | 2 |
-| Tokens in all chunks | 47,467 | 41,843 |
+| Tokens in all chunks | 47,467 | 42,728 |
 | Smallest | 58 | 6 |
 | 10% are below | 145 | 16 |
 | Median | 394 | 39 |
@@ -986,9 +986,9 @@ The remaining four original questions were not available in the supplied trainin
 | Largest | 400 | 444 |
 | Tiny (under 20 tokens) | 0 | 123 |
 | Over the limit | 0 | 1 |
-| Exact duplicates | 2 | 65 |
+| Exact duplicates | 2 | 77 |
 | Document with most chunks | Multiple Vulnerabilities in Adobe Produc (4%) | Multiple Vulnerabilities in C-DAC e-Sush (2%) |
-| of kind `text` | 144 | 678 |
+| of kind `text` | 144 | 690 |
 
 Chunk limit: 400 tokens. Histogram (tokens: chunks):
 
@@ -1003,9 +1003,9 @@ fixed
     600-999                                0
       1000+                                0
 structure
-       0-49 ############################## 395
-      50-99 ##############                 185
-    100-199 #####                          68
+       0-49 ############################## 400
+      50-99 ##############                 188
+    100-199 #####                          72
     200-299 #                              19
     300-399 #                              10
     400-599                                1
@@ -1016,26 +1016,31 @@ structure
 
 ### D11 · My decision
 
-Spot checks (5 per strategy, seed 11). For each: could it answer a question on its own?
+Spot checks (5 per strategy, seed 11).
 
-| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem (cut table, mid-sentence, no section…) |
-|---|---|---|---|---|---|
-| 1 | structure | | | | |
-| 2 | structure | | | | |
-| 3 | structure | | | | |
-| 4 | structure | | | | |
-| 5 | structure | | | | |
-| 6 | fixed | | | | |
-| 7 | fixed | | | | |
-| 8 | fixed | | | | |
-| 9 | fixed | | | | |
-| 10 | fixed | | | | |
+| # | Strategy | Document, page | Tokens | Makes sense alone? | Problem |
+|---|---|---|---:|---|---|
+| 1 | structure | Microsoft Edge RCE, page 1 | 41 | Yes | References only |
+| 2 | structure | Microsoft Edge RCE, page 1 | 10 | Yes | Small CVE list |
+| 3 | structure | Cisco AsyncOS, page 1 | 65 | Yes | No solution included |
+| 4 | structure | Microsoft Edge Chromium, page 1 | 60 | Yes | Vendor references only |
+| 5 | structure | Google Chrome, page 1 | 37 | Yes | Complete affected software section |
+| 6 | fixed | Linux kernel NoisyTCP, page 1 | 317 | Partially | Starts mid-sentence |
+| 7 | fixed | cPanel & WHM, page 1 | 399 | Partially | Ends mid-sentence |
+| 8 | fixed | Google Chrome, page 1 | 87 | No | Disclaimer text |
+| 9 | fixed | Android OS, page 1 | 242 | Partially | Incomplete CVE identifier |
+| 10 | fixed | Mozilla Products, page 1 | 258 | Partially | Incomplete URL |
 
-- The chunk that holds the answer to my question 1 ("Which CERT-In vulnerability notes from 2025 mention Fortinet FortiOS?"): structure chunk ___ (page ___), fixed chunk ___ . Which one would I rather show the model?
-- I chose the ______ strategy because ___ (one number from the table, one finding from the spot checks).
-- Chunk size: ___ tokens, because ___
+- Answer Key question 1: Which CERT-In vulnerability notes from 2025 mention Fortinet FortiOS?
+- Structure chunk: 504 (page 1).
+- Fixed chunk: 785 (page 1).
+- For this question, I prefer chunk 785 because it contains the advisory ID and issue date. Chunk 504 is useful for affected version questions.
+- I chose structure-based chunking because its median is 39 tokens and it preserves meaningful section boundaries.
+- Chunk size: 400 tokens, because it balances context and retrieval granularity.
 
 ### One thing that went wrong today, and how I fixed it
+
+The chunking script failed with a NameError because I accidentally copied the filename into chunks.py. I removed the incorrect line and successfully ran both chunking strategies.
 
 
 ### D11 - Chunking strategy decision
@@ -1051,3 +1056,17 @@ Chosen strategy: structure
 - Spot checks found relevant Fortinet, Microsoft and Chrome sections.
 
 I chose structure-based chunking because it preserves meaningful sections for vulnerability retrieval. This choice will be validated using retrieval performance in Week 3.
+### D11 - Live worker verification
+
+- Job ID: 2f2bc026003048ed920b9faaf31f2bf4
+- Documents completed: 1
+- Pages processed: 2
+- Failed: 0
+- Duration: 34 seconds
+- Structure documents: 57 -> 58
+- Structure chunks: 678 -> 690
+- New chunks created: 12
+- Total stored chunks: 834
+
+The live worker successfully chunks newly ingested
+documents using the structure-based strategy.
