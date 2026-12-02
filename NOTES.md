@@ -1,4 +1,4 @@
-﻿Engineering notes: AdvisoryAtlas
+Engineering notes: AdvisoryAtlas
 D03 Â· PostgreSQL
 Migrations (upgrade, downgrade, upgrade)
 Command: uv run --active alembic downgrade -1
@@ -1135,3 +1135,76 @@ Rank of the first right chunk for every question (- = not in the top 20):
 I encountered HTTP 429 due to Gemini API rate limits. I reduced token pacing from 25,000 to 4,000 TPM and resumed processing using the embedding cache. I also derived missing 256-dimensional vectors from cached 768-dimensional vectors. The final three-model comparison completed successfully.
 
 **Limitations:** Questions 4 and 8 are duplicates, reducing benchmark diversity. Some 256-dimensional vectors were derived locally. The cumulative duration and request count across all interrupted runs were not recorded.
+
+### D12 - Stretch tasks
+
+#### Cosine by hand
+- Original sentences: 0.8660254037844388.
+- Same words in different order: 1.0.
+- FakeEmbedder considers word frequency, not word order.
+- Real embedding models may produce different scores because they consider context.
+
+#### How far is "far"?
+Model: gemini-embedding-001, 256 dimensions.
+
+| Question | Best similarity | Answerable |
+|---|---|---|
+| Q1 | 0.862 | Yes |
+| Q2 | 0.723 | No |
+| Q3 | 0.791 | Yes |
+| Q4 | 0.865 | Yes |
+| Q5 | 0.792 | Yes |
+| Q6 | 0.752 | No |
+| Q7 | 0.831 | Yes |
+| Q8 | 0.865 | Yes |
+| Q9 | 0.790 | Yes |
+| Q10 | 0.819 | Yes |
+
+- Highest unanswerable score: 0.752.
+- Lowest answerable score: 0.790.
+- Proposed refusal threshold: 0.770.
+- Correct separation: 10/10 on this evaluation set.
+- This threshold is preliminary because the dataset is small and Q4 and Q8 are duplicates.
+- Hit@5: 100%, MRR: 0.68.
+- New document embeddings: 0.
+
+#### Tamil multilingual retrieval
+- Expected document: CIVN-2025-0372, page 1.
+- gemini-embedding-001@256: Hit@5 100%, MRR 0.33, rank 3, best similarity 0.840, latency 860 ms.
+- gemini-embedding-2@768: Hit@5 100%, MRR 1.00, rank 1, best similarity 0.791, latency 520 ms.
+- Both models successfully retrieved English documents using a Tamil question.
+- Gemini Embedding 2 ranked the expected document higher in this experiment.
+- New document embeddings: 0.
+- Limitation: only one Tamil question was tested, and model dimensions differ.
+- Production model remains gemini-embedding-001@256.
+
+#### Fixed vs structure retrieval
+Model: gemini-embedding-001@256.
+
+| Metric | Structure | Fixed |
+|---|---|---|
+| Hit@5 | 100% | 100% |
+| MRR | 0.68 | 0.59 |
+| Vectors | 690 | 144 |
+| Unique texts | 613 | 142 |
+| Vector storage | 0.7 MB | 0.1 MB |
+| Latency | 181 ms | 165 ms |
+| Answerable median similarity | 0.82 | 0.81 |
+| Unanswerable maximum similarity | 0.752 | 0.733 |
+
+Fixed embedding run:
+- Embedded: 142 unique texts.
+- Tokens: 47,279.
+- Reported requests: 9.
+- Duration: 649 seconds.
+- Comparison run: 0 new chunks embedded.
+
+Decision:
+- Both strategies tied at 100% Hit@5.
+- Structure achieved higher MRR (0.68 vs 0.59).
+- Fixed requires less vector storage.
+- Retain structure-based chunking for better retrieval ranking.
+- The temporary CHUNK_STRATEGY override was restored.
+- Production configuration remains unchanged.
+
+All four Day 12 stretch experiments completed.
