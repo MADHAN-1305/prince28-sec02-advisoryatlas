@@ -45,3 +45,40 @@ Assumptions: 4 characters per token, 400-token chunks, 768-dimension embeddings 
 4. **What changes if the corpus grows 10 times?**
    At 15,000 documents, estimated tokens increase to 14.8 million and chunks to approximately 42,540.
    Embedding costs approximately $2.60 (Rs 240), with 130 MB of vectors and 70 MB of text, excluding database overhead.
+
+## Vectors (Day 12)
+
+<!-- vectors:start -->
+Measured today: 690 chunks from 58 files = 11.9 chunks per file, 42,728 tokens.
+
+| | Today | Full target (1,500 files) |
+|---|---|---|
+| Chunks | 690 | 17,845 |
+| Vectors at 256 numbers | 0.7 MB | 18.3 MB |
+| The same at 3072 numbers | 8.5 MB | 219.3 MB |
+| The same at 256 numbers | 0.7 MB | 18.3 MB |
+| Embedding everything once, list price | Rs 0.61 | Rs 15.75 |
+
+Rule: memory = chunks x numbers per vector x 4 bytes. Allow the same again for the index.
+For 1,000,000 chunks at 256 numbers: 1.0 GB of vectors.
+<!-- vectors:end -->
+## Day 6 vs Day 12 Capacity Comparison
+
+| Metric | Day 6 estimate | Day 12 estimate |
+|---|---:|---:|
+| Measured files | 323 | 58 |
+| Full corpus target | 1,500 | 1,500 |
+| Estimated total chunks | 4,254 | 17,845 |
+| Vector dimensions | 768 | 256 |
+| Estimated vector storage | 13 MB | 18.3 MB |
+| One-time embedding cost | Rs 24 | Rs 15.75 |
+
+### Conclusion
+
+Day 6 estimated capacity using fixed 400-token chunks with overlap. Day 12 used measured structure-based chunking, resulting in approximately 4.2 times more chunks at full scale.
+
+Selecting 256-dimensional embeddings reduces the estimated vector storage from 54.8 MB at 768 dimensions to 18.3 MB.
+
+The estimated one-time embedding cost decreased from Rs 24 to Rs 15.75. These estimates are based on different corpus samples and assumptions, so they are not directly equivalent.
+
+The estimated raw vector storage, including an equivalent allowance for the index, is approximately 36.6 MB at the full target.

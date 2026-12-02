@@ -1,0 +1,10 @@
+{"q":"Which CERT-In vulnerability notes from 2025 mention Fortinet FortiOS?","expect":[{"doc":"CIVN-2025-0372","page":1}]}
+{"q":"What do the CERT-In Directions of April 2022 say about the time limit for reporting cyber incidents?","expect":[]}
+{"q":"What solution does CERT-In give in its most recent note on Google Chrome?","expect":[{"doc":"CIVN-2026-0562","page":1}]}
+{"q":"What is the severity of the Fortinet authentication bypass vulnerability reported on December 17, 2025?","expect":[{"doc":"CIVN-2025-0372","page":1}]}
+{"q":"Compare the two most recent Microsoft multiple-vulnerability notes by number of CVEs and highest severity.","expect":[{"doc":"CIAD-2026-0059","page":1},{"doc":"CIVN-2026-0506","page":1}]}
+{"q":"Was our hospital firewall attacked this week?","expect":[]}
+{"q":"What type of vulnerability was reported in CERT-In advisory CIVN-2025-0372?","expect":[{"doc":"CIVN-2025-0372","page":1}]}
+{"q":"What is the severity of the Fortinet authentication bypass vulnerability reported on December 17, 2025?","expect":[{"doc":"CIVN-2025-0372","page":1}]}
+{"q":"Which Microsoft vulnerability advisory was issued on October 14, 2026?","expect":[{"doc":"CIVN-2026-0506","page":1}]}
+{"q":"Which Google Chrome desktop vulnerability advisory recommends applying vendor security updates?","expect":[{"doc":"CIVN-2026-0562","page":1}]}

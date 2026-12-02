@@ -1070,3 +1070,68 @@ I chose structure-based chunking because it preserves meaningful sections for vu
 
 The live worker successfully chunks newly ingested
 documents using the structure-based strategy.
+### Corpus Embedding and Cache Verification
+
+- Model: `gemini-embedding-001`
+- Dimensions: 768
+- Strategy: structure
+- Total unique chunk texts: 613
+- Final cache count: 613
+- Remaining embeddings: 0
+
+**Final embedding run:**
+`embedded=293 tokens=16,532 requests=19 seconds=309 new_vectors_mb=0.9`
+
+**Second run (cache verification):**
+`embedded=0 tokens=0 requests=0 seconds=1 new_vectors_mb=0.0`
+
+**Issue faced:** HTTP 429 due to Gemini API rate limiting. Dashboard metrics suggested that the requests-per-minute limit was the bottleneck.
+
+**Solution:** Reduced token pacing from 25,000 TPM to 4,000 TPM using `--tpm 4000`. The existing cache preserved completed embeddings, allowing processing to resume without data loss.
+
+**Outcome:** All 613 unique chunk texts were embedded successfully. The second run confirmed zero new API requests, demonstrating cache reuse and idempotency.
+
+## D12 · Embedding models compared
+
+<!-- embeddings:start -->
+| Model @ size | Hit@5 | MRR | Vectors | MB | ms per question | Best score: answerable (median) | unanswerable (max) |
+|---|---|---|---|---|---|---|---|
+| gemini-embedding-001 @ 768 | 100% | 0.77 | 690 | 2.1 | 180 | 0.78 | 0.69 |
+| gemini-embedding-2 @ 768 | 100% | 0.79 | 690 | 2.1 | 189 | 0.82 | 0.71 |
+| gemini-embedding-001 @ 256 | 100% | 0.68 | 690 | 0.7 | 236 | 0.82 | 0.75 |
+
+Rank of the first right chunk for every question (- = not in the top 20):
+
+| # | Question | gemini-embedding-001 @ 768 | gemini-embedding-2 @ 768 | gemini-embedding-001 @ 256 |
+|---|---|---|---|---|
+| 1 | Which CERT-In vulnerability notes from 2025 mention Fortinet FortiOS? | 2 | 1 | 3 |
+| 2 | What solution does CERT-In give in its most recent note on Google Chro | 3 | 2 | 4 |
+| 3 | What is the severity of the Fortinet authentication bypass vulnerabili | 1 | 1 | 1 |
+| 4 | Compare the two most recent Microsoft multiple-vulnerability notes by  | 1 | 3 | 1 |
+| 5 | What type of vulnerability was reported in CERT-In advisory CIVN-2025- | 1 | 1 | 3 |
+| 6 | What is the severity of the Fortinet authentication bypass vulnerabili | 1 | 1 | 1 |
+| 7 | Which Microsoft vulnerability advisory was issued on October 14, 2026? | 1 | 1 | 2 |
+| 8 | Which Google Chrome desktop vulnerability advisory recommends applying | 3 | 2 | 1 |
+<!-- embeddings:end -->
+### D12 · Embeddings
+
+- First full corpus embedding: 613 unique chunk texts, completed across multiple runs.
+- Final resumed run: 293 chunk texts, 19 reported batch requests, 5.15 minutes.
+- Second run: embedded=0 requests=0 (the cache hit).
+- Selected model: `gemini-embedding-001`
+- Dimensions: 256
+- Hit@5: 100%
+- MRR: 0.68
+
+**Reason:** All three configurations achieved 100% Hit@5. I chose 256 dimensions because it reduces vector storage from 2.1 MB to 0.7 MB (66.7% reduction).
+
+**A question both models got wrong:** None of the answerable questions missed the expected document within the top five. However, question 6 retrieved related documents without sufficient evidence to answer the question.
+
+- Best score of unanswerable question 6: 0.752
+- Lowest best score of an answerable question: 0.790
+
+### One thing that went wrong today, and how I fixed it
+
+I encountered HTTP 429 due to Gemini API rate limits. I reduced token pacing from 25,000 to 4,000 TPM and resumed processing using the embedding cache. I also derived missing 256-dimensional vectors from cached 768-dimensional vectors. The final three-model comparison completed successfully.
+
+**Limitations:** Questions 4 and 8 are duplicates, reducing benchmark diversity. Some 256-dimensional vectors were derived locally. The cumulative duration and request count across all interrupted runs were not recorded.
